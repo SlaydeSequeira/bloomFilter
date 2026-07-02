@@ -1,0 +1,27 @@
+# Render Blueprint. Push this repo and Render will detect this file
+# (New + > Blueprint) and provision the service automatically.
+services:
+  - type: web
+    name: bloom-filter-service
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20.11.1"
+      # The GitHub Pages demo sends this key. It ships in public frontend
+      # code anyway, so a generated secret buys nothing here — but change
+      # both sides if you want the API to be private-ish.
+      - key: API_KEY
+        value: test
+      # Filter geometry the service boots with (demo grid is sized for 512).
+      - key: BLOOM_BITS
+        value: "512"
+      - key: BLOOM_HASHES
+        value: "4"
+      # Start with a few residents so the demo grid isn't empty after a
+      # cold start (free-tier instances sleep and lose in-memory state).
+      - key: SEED_ON_BOOT
+        value: "12"

@@ -1,0 +1,25 @@
+{
+  "name": "bloom-filter-service",
+  "version": "1.0.0",
+  "description": "Username-availability microservice backed by a Bloom filter. Exposes the filter's internals (bit array, probe indices, stats) so a frontend can visualize exactly which places are taken.",
+  "main": "dist/server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "test": "npm run build && node --test dist"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.11.30",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.4.5"
+  },
+  "license": "MIT"
+}

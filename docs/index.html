@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bloom-filter-service // live demo</title>
+  <meta name="description" content="Interactive terminal demo of a Bloom-filter username-availability microservice." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060709'/%3E%3Ctext x='9' y='45' font-family='monospace' font-size='36' font-weight='bold' fill='%23bc8cff'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ============================ Main terminal ============================ -->
+  <main class="term app" id="app">
+    <div class="term-bar">
+      <span class="traffic">
+        <button class="dot red" id="winClose" title="close" aria-label="close"></button>
+        <button class="dot amber" id="winMin" title="minimize" aria-label="minimize"></button>
+        <button class="dot green" id="winMax" title="maximize / restore" aria-label="maximize or restore"></button>
+      </span>
+      <span class="term-title">slayde@bloom-filter-service: ~</span>
+      <span class="status-pill" id="statusPill">
+        <span id="warmDot" class="dot amber pulse"></span>
+        <span id="warmText">connecting…</span>
+      </span>
+      <button id="logBtn" class="btn ghost tiny" title="Show / hide the request log">▤ log</button>
+      <button id="helpBtn" class="btn ghost tiny" title="Replay the tour">? tour</button>
+    </div>
+
+    <div class="term-body grid" id="grid">
+
+      <!-- ---------- Left: filter config + stats ---------- -->
+      <section class="panel config">
+        <div class="panel-head"># filter <span class="dim">— geometry &amp; stats</span></div>
+
+        <div class="explain" id="explain">
+          A <b>Bloom filter</b> answers "is this username taken?" with
+          <span class="g">definitely&nbsp;no</span> or <span class="y">probably&nbsp;yes</span> —
+          using just <b><span id="mLabel">512</span> bits</b>, no list of names.
+          Each name lights <b><span id="kLabel">4</span></b> cells; a name is "taken"
+          only if <i>all</i> of its cells are lit.
+        </div>
+
+        <div class="field" id="statsBox">
+          <span class="lbl">live stats <span class="dim">(from GET /v1/filter)</span></span>
+          <div class="kv"><span>usernames added</span><b id="stItems">0</b></div>
+          <div class="kv"><span>bits set</span><b><span id="stSet">0</span> / <span id="stM">512</span></b></div>
+          <div class="kv"><span>fill</span><b id="stFill">0%</b></div>
+          <div class="kv"><span>false-positive odds</span><b id="stFpr">~0%</b></div>
+        </div>
+
+        <div class="field" id="seedRow">
+          <span class="lbl">crowd the filter <span class="dim">(POST /v1/seed)</span></span>
+          <div class="row">
+            <select id="seedCount" class="num">
+              <option value="10">+10 users</option>
+              <option value="25" selected>+25 users</option>
+              <option value="50">+50 users</option>
+              <option value="100">+100 users</option>
+            </select>
+            <button id="seedBtn" class="btn">seed random users</button>
+          </div>
+          <button id="listBtn" class="btn ghost tiny wide-btn" title="Dump the ledger of actually-added names into the log">who's actually in there? → log</button>
+        </div>
+
+        <div class="field" id="geomRow">
+          <span class="lbl">rebuild <span class="dim">(POST /v1/reset — wipes everything)</span></span>
+          <div class="row">
+            <select id="mSel" class="num">
+              <option value="256">256 bits</option>
+              <option value="512" selected>512 bits</option>
+              <option value="1024">1024 bits</option>
+              <option value="2048">2048 bits</option>
+            </select>
+            <select id="kSel" class="num">
+              <option value="2">k=2</option>
+              <option value="3">k=3</option>
+              <option value="4" selected>k=4</option>
+              <option value="6">k=6</option>
+              <option value="8">k=8</option>
+            </select>
+            <button id="resetBtn" class="btn ghost">rebuild</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- Center: the bit grid ---------- -->
+      <section class="panel stage">
+        <div class="panel-head"># the bit array <span class="dim" id="gridCaption"></span></div>
+
+        <div class="bitgrid-wrap">
+          <div class="bitgrid" id="bitgrid" aria-label="bloom filter bits"></div>
+        </div>
+
+        <div class="probe" id="probe">
+          <span class="dim">probe: hashes will appear here —</span> h(name) → k positions
+        </div>
+
+        <div class="narration" id="narration">
+          <span class="prompt">$</span> ready. type a username and hit <b>CHECK</b> or <b>CLAIM</b>.
+        </div>
+
+        <div class="controls">
+          <input id="username" class="userinput" type="text" maxlength="64"
+                 placeholder="pick a username…" autocomplete="off" spellcheck="false" />
+          <button id="checkBtn" class="btn primary big">CHECK</button>
+          <button id="claimBtn" class="btn big">CLAIM IT</button>
+        </div>
+        <div class="controls sub">
+          <button id="huntBtn" class="btn mag">🎯 hunt a false positive</button>
+          <button id="copyCurl" class="btn" title="Copy a ready-to-run curl for a check">⧉ copy curl</button>
+          <button id="refreshBtn" class="btn ghost" title="Re-fetch GET /v1/filter">↻ sync</button>
+        </div>
+
+        <div class="stats">
+          <span>checks <b id="statChecks">0</b></span>
+          <span class="ok">available <b id="statFree">0</b></span>
+          <span class="warn2">probably taken <b id="statTaken">0</b></span>
+          <span class="mag2">false positives <b id="statFp">0</b></span>
+        </div>
+      </section>
+
+      <!-- ---------- Right: live log ---------- -->
+      <section class="panel logwrap">
+        <div class="panel-head"># request log <span class="dim">— live HTTP to Render</span></div>
+        <div class="log" id="log"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- shown when the terminal is minimized/closed; click to reopen -->
+  <button id="launcher" class="launcher" aria-label="reopen the bloom-filter-service terminal">
+    <span class="launcher-icon">&gt;_</span>
+    <span class="launcher-text">bloom-filter-service<small>click to reopen</small></span>
+  </button>
+
+  <script src="app.js"></script>
+</body>
+</html>
