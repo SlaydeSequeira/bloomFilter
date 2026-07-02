@@ -130,6 +130,7 @@ function showNewBits(indices, newlySet) {
     if (!filter.bits[idx]) {
       filter.bits[idx] = true;
       cell.classList.add("on");
+      cell.title = `bit ${idx} — set`;
     }
     if (newlySet.includes(idx)) {
       cell.classList.remove("just-set");
@@ -382,7 +383,9 @@ $("huntBtn").onclick = () => {
     if (!huntTimer) return;
     huntTries++;
     const data = await checkName(randomCandidate(), { silentNarration: true });
-    if (data && data.falsePositive) {
+    // several checks can be in flight over the network — only the first
+    // false positive (while the hunt is still live) gets to claim the catch
+    if (data && data.falsePositive && huntTimer) {
       stopHunt();
       // checkName already wrote the celebratory narration; add the tally.
       logLine(`<span class="res fp">  🎯 caught one after ${huntTries} tries</span>`);
