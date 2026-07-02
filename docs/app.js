@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 // For local dev: open index.html with ?backend=http://localhost:3000
 const BACKEND_URL =
   new URLSearchParams(location.search).get("backend") ||
-  "https://bloom-filter-service.onrender.com";
+  "https://bloomfilter-ejes.onrender.com";
 const API_KEY = "test";
 
 const cfg = { base: BACKEND_URL, apiKey: API_KEY };
